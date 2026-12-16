@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to attach the plugin files to
+        description: Release tag to create (must match manifest.json version)
         required: true
 permissions:
   contents: write
@@ -18,10 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ github.event.release.tag_name || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm ci && node build.mjs
-      - name: Attach plugin files to the release
-        run: gh release upload "$TAG" main.js manifest.json styles.css --clobber
+      - name: Create the release if needed and attach the plugin files
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes "Second Brain 3D $TAG"
+          gh release upload "$TAG" main.js manifest.json styles.css --clobber
