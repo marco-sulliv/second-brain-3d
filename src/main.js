@@ -3,9 +3,11 @@ import { mountBrain } from './brain.js';
 import CLAUDE_BRAIN from './claude-brain-data.js';
 
 const BRAIN_FOLDER = "Claude's Brain";
+// Changes whenever the bundled notes change, so an update knows there is something new to load.
+const BRAIN_VERSION = String(CLAUDE_BRAIN.length) + ':' + JSON.stringify(CLAUDE_BRAIN).split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 
 const VIEW = 'second-brain-3d-view';
-const DEFAULTS = { groupBy: 'folder', ignore: '', view: {} };
+const DEFAULTS = { groupBy: 'folder', ignore: '', view: {}, brainVersion: '' };
 
 class BrainView extends ItemView {
   constructor(leaf, plugin) { super(leaf); this.plugin = plugin; this.brain = null; this.sig = '' }
@@ -61,11 +63,17 @@ export default class SecondBrainPlugin extends Plugin {
     this.addCommand({ id: 'open', name: 'Open Second Brain', callback: () => this.activate() });
     this.addCommand({ id: 'install-claude-brain', name: "Install or update Claude's brain", callback: () => this.installClaudeBrain() });
     this.addSettingTab(new BrainSettings(this.app, this));
+    // Once Claude's brain is installed, load new notes from each plugin update without a tap.
+    this.app.workspace.onLayoutReady(() => setTimeout(() => this.autoUpdateBrain(), 3000));
+  }
+  async autoUpdateBrain() {
+    const installed = this.settings.brainVersion || this.app.vault.getAbstractFileByPath(BRAIN_FOLDER);
+    if (installed && this.settings.brainVersion !== BRAIN_VERSION) await this.installClaudeBrain(true);
   }
   async saveSettings() { await this.saveData(this.settings) }
   // Writes the bundled notes into "Claude's Brain/<Area>/<Title>.md". Re-running updates them;
   // files in that folder are overwritten, so personal notes belong elsewhere in the vault.
-  async installClaudeBrain() {
+  async installClaudeBrain(auto) {
     const vault = this.app.vault;
     const ensureFolder = async p => { if (!vault.getAbstractFileByPath(p)) await vault.createFolder(p).catch(() => {}) };
     await ensureFolder(BRAIN_FOLDER);
@@ -79,7 +87,8 @@ export default class SecondBrainPlugin extends Plugin {
       if (f instanceof TFile) { if (await vault.read(f) !== text) { await vault.modify(f, text); updated++ } }
       else { await vault.create(path, text); made++ }
     }
-    new Notice(`Claude's brain: ${made} notes added, ${updated} updated.`);
+    this.settings.brainVersion = BRAIN_VERSION; await this.saveSettings();
+    if (!auto || made || updated) new Notice(`Claude's brain: ${made} notes added, ${updated} updated.`);
     setTimeout(() => this.refreshAll(), 1500);
   }
   async activate() {
@@ -135,7 +144,7 @@ class BrainSettings extends PluginSettingTab {
       .addText(t => t.setPlaceholder('Templates, Archive').setValue(this.plugin.settings.ignore)
         .onChange(async v => { this.plugin.settings.ignore = v; await this.plugin.saveSettings(); this.plugin.refreshAll() }));
     new Setting(el).setName("Claude's brain")
-      .setDesc(`Add or update ${CLAUDE_BRAIN.length} linked notes of what Claude knows, in a folder called "${BRAIN_FOLDER}". Files in that folder are overwritten on update. To remove them, delete the folder.`)
+      .setDesc(`Add or update ${CLAUDE_BRAIN.length} linked notes of what Claude knows, in a folder called "${BRAIN_FOLDER}". Once installed, new notes load by themselves when the plugin updates. Files in that folder are overwritten on update. To stop, delete the folder.`)
       .addButton(b => b.setButtonText('Install or update').setCta().onClick(() => this.plugin.installClaudeBrain()));
   }
 }
