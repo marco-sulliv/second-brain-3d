@@ -1,0 +1,9 @@
+{
+  "id": "second-brain-3d",
+  "name": "Second Brain 3D",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "See your vault as a glowing 3D network, brain, galaxy, heart or body, with search and time travel.",
+  "author": "Second Brain 3D",
+  "isDesktopOnly": false
+}
