@@ -14,6 +14,9 @@ If this repository is private, BRAT also needs a GitHub personal access token wi
 ## Install on a computer (manual)
 Download `main.js`, `manifest.json` and `styles.css` from the latest release into `<your vault>/.obsidian/plugins/second-brain-3d/`, then refresh and enable it under Community plugins.
 
+## Claude's brain
+Tap **Load Claude's brain** on the empty screen, or run the command "Install or update Claude's brain" (also in Settings → Second Brain 3D). It adds about 110 linked notes in a `Claude's Brain` folder, in six coloured areas: Your Projects, Science, Technology, Money & Business, Mind & Body, and History & Culture. Run it again after a plugin update to get new notes. Files in that folder are overwritten on update, so keep your own notes elsewhere. The notes are written in `data/claude-brain.txt`.
+
 ## Use
 - Click a star to see its links; double-click, or press **Open note**, to open it in a new tab.
 - Areas are your top-level folders (or first tag; change it in the plugin's settings). Up to 6 get their own colour, the rest are grouped as Other.

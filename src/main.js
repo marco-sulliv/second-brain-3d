@@ -1,5 +1,8 @@
-import { Plugin, ItemView, PluginSettingTab, Setting, TFile, getAllTags, debounce } from 'obsidian';
+import { Plugin, ItemView, PluginSettingTab, Setting, TFile, Notice, getAllTags, debounce, normalizePath } from 'obsidian';
 import { mountBrain } from './brain.js';
+import CLAUDE_BRAIN from './claude-brain-data.js';
+
+const BRAIN_FOLDER = "Claude's Brain";
 
 const VIEW = 'second-brain-3d-view';
 const DEFAULTS = { groupBy: 'folder', ignore: '', view: {} };
@@ -34,6 +37,13 @@ class BrainView extends ItemView {
           if (f instanceof TFile) this.app.workspace.getLeaf('tab').openFile(f);
         }
       });
+      if (!g.notes.length) {
+        const box = this.contentEl.querySelector('.sb-empty > div');
+        if (box) {
+          const b = box.createEl('button', { cls: 'sb-install', text: "Load Claude's brain" });
+          b.onclick = () => this.plugin.installClaudeBrain();
+        }
+      }
     } catch (e) {
       console.error('Second Brain 3D', e);
       this.brain = null;
@@ -49,9 +59,29 @@ export default class SecondBrainPlugin extends Plugin {
     this.registerView(VIEW, leaf => new BrainView(leaf, this));
     this.addRibbonIcon('brain-circuit', 'Open Second Brain', () => this.activate());
     this.addCommand({ id: 'open', name: 'Open Second Brain', callback: () => this.activate() });
+    this.addCommand({ id: 'install-claude-brain', name: "Install or update Claude's brain", callback: () => this.installClaudeBrain() });
     this.addSettingTab(new BrainSettings(this.app, this));
   }
   async saveSettings() { await this.saveData(this.settings) }
+  // Writes the bundled notes into "Claude's Brain/<Area>/<Title>.md". Re-running updates them;
+  // files in that folder are overwritten, so personal notes belong elsewhere in the vault.
+  async installClaudeBrain() {
+    const vault = this.app.vault;
+    const ensureFolder = async p => { if (!vault.getAbstractFileByPath(p)) await vault.createFolder(p).catch(() => {}) };
+    await ensureFolder(BRAIN_FOLDER);
+    let made = 0, updated = 0;
+    for (const n of CLAUDE_BRAIN) {
+      const dir = normalizePath(`${BRAIN_FOLDER}/${n.area}`);
+      await ensureFolder(dir);
+      const path = normalizePath(`${dir}/${n.title}.md`);
+      const text = `---\ncreated: ${n.created}\nsource: Claude\n---\n\n${n.body}\n`;
+      const f = vault.getAbstractFileByPath(path);
+      if (f instanceof TFile) { if (await vault.read(f) !== text) { await vault.modify(f, text); updated++ } }
+      else { await vault.create(path, text); made++ }
+    }
+    new Notice(`Claude's brain: ${made} notes added, ${updated} updated.`);
+    setTimeout(() => this.refreshAll(), 1500);
+  }
   async activate() {
     const ws = this.app.workspace;
     let leaf = ws.getLeavesOfType(VIEW)[0];
@@ -72,6 +102,8 @@ export default class SecondBrainPlugin extends Plugin {
         return tags.length ? tags[0].replace(/^#/, '').split('/')[0] : 'Untagged';
       }
       const parts = f.path.split('/');
+      // Claude's notes are coloured by their area subfolder, not all as one "Claude's Brain" area.
+      if (parts[0] === BRAIN_FOLDER && parts.length > 2) return parts[1];
       return parts.length > 1 ? parts[0] : 'Vault root';
     };
     const notes = files.map(f => {
@@ -102,5 +134,8 @@ class BrainSettings extends PluginSettingTab {
       .setDesc('Comma-separated folder paths to leave out, for example Templates, Attachments.')
       .addText(t => t.setPlaceholder('Templates, Archive').setValue(this.plugin.settings.ignore)
         .onChange(async v => { this.plugin.settings.ignore = v; await this.plugin.saveSettings(); this.plugin.refreshAll() }));
+    new Setting(el).setName("Claude's brain")
+      .setDesc(`Add or update ${CLAUDE_BRAIN.length} linked notes of what Claude knows, in a folder called "${BRAIN_FOLDER}". Files in that folder are overwritten on update. To remove them, delete the folder.`)
+      .addButton(b => b.setButtonText('Install or update').setCta().onClick(() => this.plugin.installClaudeBrain()));
   }
 }

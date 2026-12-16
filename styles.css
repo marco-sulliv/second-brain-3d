@@ -83,3 +83,4 @@
  .sb .sb-tl span{display:none}
  .sb .sb-panel{top:112px;left:12px;right:12px;width:auto;max-height:calc(100cqh - 124px)}
 }
+.sb .sb-empty .sb-install{pointer-events:auto;margin-top:14px;padding:10px 18px;border-radius:999px;border:1px solid var(--sb-acc);background:var(--sb-acc);color:#fff;font-weight:600;cursor:pointer}
