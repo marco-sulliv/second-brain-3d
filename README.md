@@ -21,7 +21,7 @@ Download `main.js`, `manifest.json` and `styles.css` from the latest release int
 - On a phone, the **Brain** and **View** buttons in the top-right open the side panels.
 
 ## Releasing a new version
-Bump `version` in `manifest.json` (and add it to `versions.json`), commit, then push a tag with exactly that version, e.g. `git tag 1.0.1 && git push origin 1.0.1`. The Release workflow builds and attaches the files.
+Bump `version` in `manifest.json` (and add it to `versions.json`), commit, then publish a GitHub release whose tag is exactly that version (e.g. `1.0.1`). The Release workflow builds the plugin and attaches `main.js`, `manifest.json` and `styles.css` to it.
 
 ## Build from source
 `npm install && node build.mjs`

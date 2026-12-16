@@ -1,19 +1,27 @@
 name: Release
 on:
-  push:
-    tags: ['*']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the plugin files to
+        required: true
 permissions:
   contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm ci && node build.mjs
-      - name: Create release with plugin files
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --title "$GITHUB_REF_NAME" --notes "Second Brain 3D $GITHUB_REF_NAME"
+      - name: Attach plugin files to the release
+        run: gh release upload "$TAG" main.js manifest.json styles.css --clobber
